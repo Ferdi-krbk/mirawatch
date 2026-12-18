@@ -27,7 +27,6 @@ export function LandingPage({
   const [mode, setMode] = useState<"create" | "join">("create");
   const [name, setName] = useState(() => localStorage.getItem("mi_watch_name") || "");
   const [avatar, setAvatar] = useState(initialAvatar);
-  const [avatarBump, setAvatarBump] = useState(0);
   const [roomTitle, setRoomTitle] = useState("");
   const [roomPassword, setRoomPassword] = useState("");
   const [joinCode, setJoinCode] = useState("");
@@ -38,11 +37,6 @@ export function LandingPage({
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState("");
   const [health, setHealth] = useState<HealthData | null>(null);
-  const [ambient, setAmbient] = useState(() => {
-    const rooms = 4 + Math.floor(Math.random() * 5); // 4..8
-    const peers = rooms * 2 + Math.floor(Math.random() * (rooms + 3));
-    return { rooms, peers };
-  });
 
   useEffect(() => {
     fetch("/api/health")
@@ -51,30 +45,6 @@ export function LandingPage({
       .catch(() => setHealth(null));
   }, []);
 
-  useEffect(() => {
-    let timer: number;
-    const schedule = () => {
-      const delay = 12_000 + Math.floor(Math.random() * 12_000);
-      timer = window.setTimeout(() => {
-        setAmbient((prev) => {
-          const roomDelta = Math.floor(Math.random() * 3) - 1; // -1, 0, +1
-          const rooms = Math.max(3, Math.min(11, prev.rooms + roomDelta));
-          const peerDelta = Math.floor(Math.random() * 5) - 2; // -2..+2
-          const minPeers = rooms * 2;
-          const maxPeers = rooms * 4;
-          const peers = Math.max(minPeers, Math.min(maxPeers, prev.peers + peerDelta));
-          return { rooms, peers };
-        });
-        schedule();
-      }, delay);
-    };
-    schedule();
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const displayRooms = (health?.active_rooms ?? 0) + ambient.rooms;
-  const displayPeers = (health?.total_peers ?? 0) + ambient.peers;
-
   const persistName = (val: string) => {
     setName(val);
     localStorage.setItem("mi_watch_name", val);
@@ -82,7 +52,6 @@ export function LandingPage({
 
   const pickAvatar = (emoji: string) => {
     setAvatar(emoji);
-    setAvatarBump((n) => n + 1);
     localStorage.setItem("mi_watch_avatar", emoji);
   };
 
@@ -134,142 +103,129 @@ export function LandingPage({
   };
 
   return (
-    <div className="h-[100dvh] w-screen overflow-y-auto flex flex-col text-[#f7f3ed] relative">
-      <div className="pointer-events-none fixed inset-0 cinema-dots opacity-35" />
+    <div className="h-[100dvh] w-screen overflow-y-auto flex flex-col bg-[#161513] text-[#efe9de]">
+      {/* Quiet Top Bar */}
+      <header className="h-14 px-6 sm:px-8 flex items-center justify-between mw-bar shrink-0">
+        <Logo size="md" showWordmark />
 
-      {/* Warm Cozy Top Bar */}
-      <header className="relative z-10 h-15 px-5 sm:px-8 flex items-center justify-between cozy-bar shrink-0">
-        <Logo size="md" showWordmark tagline={t.tagline} />
-
-        <div className="flex items-center gap-2">
-          <div className="cozy-pill px-3 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold text-[#c9c0b7]">
-            <span className="relative flex h-2 w-2">
-              {health?.ok && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#7ddfc3] opacity-75" />
-              )}
-              <span
-                className={`relative inline-flex rounded-full h-2 w-2 ${
-                  health?.ok ? "bg-[#7ddfc3]" : "bg-zinc-600"
-                }`}
-              />
-            </span>
-            <span className="hidden sm:inline">
-              {health?.ok ? t.liveStats(displayRooms, displayPeers) : t.connecting}
-            </span>
-            <span className="sm:hidden">
-              {health?.ok ? `${displayRooms} · ${displayPeers}` : "..."}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 text-xs text-[#8a847a] tabular-nums">
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                health?.ok ? "bg-[#4cc38a]" : "bg-[#8a847a]/50"
+              }`}
+            />
+            <span className="hidden sm:inline font-mono text-[12px]">
+              {health?.ok
+                ? t.liveStats(health.active_rooms, health.total_peers)
+                : t.connecting}
             </span>
           </div>
 
           <button
             type="button"
             onClick={onToggleLang}
-            className="btn-press cozy-pill hover:bg-[#f7f3ed]/[0.09] h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#f7f3ed] cursor-pointer"
+            className="mw-btn-secondary mw-press h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-[#efe9de] cursor-pointer"
             title="TR / EN"
           >
-            <Globe className="w-3.5 h-3.5 text-[#f7c588]" />
-            <span>{lang.toUpperCase()}</span>
+            <Globe className="w-3.5 h-3.5 text-[#aaa398]" strokeWidth={1.5} />
+            <span className="font-mono text-[11px]">{lang.toUpperCase()}</span>
           </button>
         </div>
       </header>
 
-      {/* Asymmetric Cozy 2-Column Screening Stage */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-5 sm:px-8 py-6">
-        <div className="w-full max-w-[1040px] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center animate-page-in">
-          {/* Left Column: Warm Editorial Hero + Cozy Live Screening Ticket Preview */}
-          <div className="lg:col-span-6 space-y-6 animate-rise-1">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#f7c588] mb-2.5">
-                {t.heroEyebrow}
-              </p>
-              <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-[#f7f3ed] leading-[1.08]">
+      {/* Main Screening Split */}
+      <main className="flex-1 flex items-center justify-center px-6 sm:px-8 py-8">
+        <div className="w-full max-w-[1080px] grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center animate-page-in">
+          {/* Left: Editorial Copy + One Screening Preview Moment */}
+          <div className="lg:col-span-6 space-y-8 animate-rise-1">
+            <div className="space-y-4">
+              <p className="text-[13px] text-[#aaa398]">{t.heroEyebrow}</p>
+              <h1 className="text-[36px] sm:text-[52px] font-medium tracking-[-0.025em] text-[#efe9de] leading-[1.06]">
                 {t.heroTitle1}
                 <br />
-                <span className="text-[#ff8577]">{t.heroTitle2}</span>
+                <span className="text-[#ef6f5e]">{t.heroTitle2}</span>
               </h1>
-              <p className="text-sm sm:text-[15px] text-[#a79f97] mt-3.5 max-w-md leading-relaxed font-medium">
+              <p className="text-[15px] text-[#aaa398] max-w-[44ch] leading-[1.55]">
                 {t.heroDesc}
               </p>
             </div>
 
-            {/* Handcrafted Cozy Screening Room Preview Card (Desktop / Tablet) */}
-            <div className="hidden sm:block cozy-card rounded-[26px] p-4 max-w-md relative overflow-hidden">
-              {/* Warm mini screen */}
-              <div className="rounded-2xl bg-gradient-to-br from-[#27202b] via-[#1b1721] to-[#141118] border border-[#f7f3ed]/[0.08] p-4 relative overflow-hidden">
-                <div className="flex items-center justify-between mb-5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#ff8577]" />
-                    <span className="text-[11px] font-bold text-[#f7f3ed]/90">{t.ticketRoom}</span>
+            {/* Quiet Screening Booth Preview Card (Single Bright Moment) */}
+            <div className="hidden sm:block mw-card rounded-2xl p-4 max-w-[440px]">
+              <div className="rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] p-4 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs text-[#efe9de]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ef6f5e]" />
+                    <span className="font-medium">{t.ticketRoom}</span>
+                    <span className="text-[#8a847a] font-mono">·</span>
+                    <span className="text-[#aaa398]">{t.ticketTitle}</span>
                   </div>
-                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[#7ddfc3]/15 text-[#7ddfc3] border border-[#7ddfc3]/25">
+                  <span className="text-[11px] font-mono text-[#4cc38a] tabular-nums shrink-0">
                     60 fps · {t.ticketSync}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 py-1">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-2xl bg-[#ff8577]/20 border border-[#ff8577]/35 flex items-center justify-center text-lg">
-                      {avatar}
+                {/* Minimal Screening Frame */}
+                <div className="flex items-center justify-between gap-4 py-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex -space-x-2 shrink-0">
+                      <span className="w-8 h-8 rounded-lg bg-[#262421] border border-[#12110f] flex items-center justify-center text-sm">
+                        {avatar}
+                      </span>
+                      <span className="w-8 h-8 rounded-lg bg-[#262421] border border-[#12110f] flex items-center justify-center text-sm">
+                        🐱
+                      </span>
                     </div>
-                    <div className="w-10 h-10 rounded-2xl bg-[#f7c588]/20 border border-[#f7c588]/35 flex items-center justify-center text-lg -ml-4 shadow-md">
-                      🐱
-                    </div>
-                    <div className="ml-1">
-                      <div className="text-xs font-extrabold text-[#f7f3ed]">{t.ticketTitle}</div>
-                      <div className="text-[11px] text-[#a79f97] flex items-center gap-1.5 mt-0.5">
-                        <Volume2 className="w-3 h-3 text-[#7ddfc3]" />
-                        <span>1080p · H.264</span>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium text-[#efe9de] truncate">
+                        1080p · H.264
+                      </div>
+                      <div className="text-xs text-[#8a847a] flex items-center gap-1.5 mt-0.5 tabular-nums">
+                        <Volume2 className="w-3.5 h-3.5 text-[#8a847a]" strokeWidth={1.5} />
+                        <span className="font-mono text-[11px]">00:42:18 / 01:54:00</span>
                       </div>
                     </div>
                   </div>
-                  <div className="w-9 h-9 rounded-full bg-[#ff8577] text-[#16131a] flex items-center justify-center shadow-lg shadow-[#ff8577]/30 animate-bob">
-                    <Play className="w-4 h-4 fill-current ml-0.5" />
+                  <div className="w-8 h-8 rounded-lg bg-[#ef6f5e] text-[#12110f] flex items-center justify-center shrink-0">
+                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                   </div>
+                </div>
+
+                {/* Thin Sync Scrubber */}
+                <div className="h-1 w-full rounded-sm bg-[#262421] overflow-hidden">
+                  <div className="h-full w-[37%] bg-[#ef6f5e] rounded-sm" />
                 </div>
               </div>
 
-              {/* Two cozy mini chat bubbles */}
-              <div className="mt-3 space-y-2">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="w-6 h-6 rounded-lg bg-[#ff8577]/15 flex items-center justify-center text-xs shrink-0">
-                    {avatar}
-                  </span>
-                  <div className="px-3 py-1.5 rounded-2xl rounded-tl-sm bg-[#ff8577]/12 border border-[#ff8577]/20 text-[#f7f3ed]/90 font-medium">
-                    {t.ticketChat1}
-                  </div>
+              {/* Minimal Chat Preview */}
+              <div className="mt-3 px-1 space-y-2 text-[13px]">
+                <div className="flex items-center gap-2 text-[#aaa398]">
+                  <span className="text-[#efe9de] font-medium shrink-0">{name.trim() || t.namePlaceholder}</span>
+                  <span className="truncate">{t.ticketChat1}</span>
                 </div>
-                <div className="flex items-center justify-end gap-2 text-xs">
-                  <div className="px-3 py-1.5 rounded-2xl rounded-tr-sm bg-[#f7f3ed]/[0.06] border border-[#f7f3ed]/[0.08] text-[#e7e1da] font-medium">
-                    {t.ticketChat2}
-                  </div>
-                  <span className="w-6 h-6 rounded-lg bg-[#f7c588]/15 flex items-center justify-center text-xs shrink-0">
-                    🐱
-                  </span>
+                <div className="flex items-center gap-2 text-[#aaa398]">
+                  <span className="text-[#efe9de] font-medium shrink-0">Mina</span>
+                  <span className="truncate">{t.ticketChat2}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Cozy Rounded Room Pass Form */}
-          <div className="lg:col-span-6 w-full max-w-[460px] mx-auto lg:ml-auto lg:mr-0 animate-rise-2">
-            {/* Sliding Warm Pill Switch */}
-            <div className="relative grid grid-cols-2 p-1 rounded-2xl cozy-pill mb-3.5">
-              <div
-                className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl transition-transform duration-250 ease-out shadow-sm ${
-                  mode === "create"
-                    ? "bg-[#ff8577]/20 border border-[#ff8577]/40"
-                    : "bg-[#f7c588]/20 border border-[#f7c588]/40"
-                }`}
-                style={{ transform: mode === "create" ? "translateX(0%)" : "translateX(100%)" }}
-              />
+          {/* Right: Room Pass Form */}
+          <div className="lg:col-span-6 w-full max-w-[440px] mx-auto lg:ml-auto lg:mr-0 animate-rise-2">
+            {/* Segmented Mode Control */}
+            <div className="grid grid-cols-2 p-1 rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] mb-4">
               <button
                 type="button"
                 onClick={() => {
                   setMode("create");
                   setJoinError("");
                 }}
-                className={`relative z-10 py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                  mode === "create" ? "text-[#f7f3ed]" : "text-[#a79f97] hover:text-[#f7f3ed]"
+                className={`h-9 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+                  mode === "create"
+                    ? "bg-[#262421] text-[#efe9de] border border-[#efe9de]/[0.08]"
+                    : "text-[#8a847a] hover:text-[#efe9de] border border-transparent"
                 }`}
               >
                 {t.tabCreate}
@@ -280,73 +236,74 @@ export function LandingPage({
                   setMode("join");
                   setJoinError("");
                 }}
-                className={`relative z-10 py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                  mode === "join" ? "text-[#f7f3ed]" : "text-[#a79f97] hover:text-[#f7f3ed]"
+                className={`h-9 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+                  mode === "join"
+                    ? "bg-[#262421] text-[#efe9de] border border-[#efe9de]/[0.08]"
+                    : "text-[#8a847a] hover:text-[#efe9de] border border-transparent"
                 }`}
               >
                 {t.tabJoin}
               </button>
             </div>
 
-            <div className="cozy-card rounded-[26px] p-5 sm:p-6 space-y-4">
+            <div className="mw-card rounded-2xl p-6 space-y-5">
               {/* Avatar + Name */}
-              <div className="flex items-center gap-3.5">
+              <div className="flex items-end gap-3">
                 <button
                   type="button"
                   onClick={() => pickAvatar(randomAvatar(avatar))}
                   title={t.randomAvatar}
-                  className={`btn-press w-14 h-14 rounded-2xl border flex items-center justify-center text-2xl shrink-0 cursor-pointer relative group shadow-md ${avatarBgClass(avatar)}`}
+                  className={`mw-press w-12 h-12 rounded-xl border flex items-center justify-center text-xl shrink-0 cursor-pointer relative hover:border-[#efe9de]/25 transition-colors ${avatarBgClass(avatar)}`}
                 >
-                  <span key={avatarBump} className="animate-pop inline-block">
-                    {avatar}
-                  </span>
-                  <span className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#24202b] border border-[#f7f3ed]/20 flex items-center justify-center text-[#f7f3ed] shadow">
-                    <Dices key={avatarBump} className="w-3.5 h-3.5 animate-dice" />
+                  <span>{avatar}</span>
+                  <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-md bg-[#1c1a18] border border-[#efe9de]/14 flex items-center justify-center text-[#aaa398]">
+                    <Dices className="w-3 h-3" strokeWidth={1.5} />
                   </span>
                 </button>
 
                 <div className="flex-1 min-w-0">
-                  <label className="block text-[11px] font-bold text-[#a79f97] mb-1.5">
-                    {t.yourName}
-                  </label>
+                  <label className="block text-xs text-[#aaa398] mb-1.5">{t.yourName}</label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => persistName(e.target.value)}
                     placeholder={t.namePlaceholder}
                     maxLength={28}
-                    className="cozy-input w-full h-10 px-3.5 rounded-xl text-sm font-semibold text-[#f7f3ed] placeholder:text-[#665f5a]"
+                    className="mw-input w-full h-10 px-3 rounded-lg text-sm"
                   />
                 </div>
               </div>
 
-              {/* Cute Avatar Row */}
-              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 pt-0.5 place-items-center">
-                {AVATAR_CHOICES.map((item) => (
-                  <button
-                    key={item.emoji}
-                    type="button"
-                    onClick={() => pickAvatar(item.emoji)}
-                    className={`btn-press w-8 h-8 rounded-xl flex items-center justify-center text-base cursor-pointer border transition ${
-                      avatar === item.emoji
-                        ? `${item.bg} scale-110 ring-2 ring-[#f7f3ed]/25 shadow-sm`
-                        : "border-transparent hover:bg-[#f7f3ed]/[0.07] opacity-65 hover:opacity-100"
-                    }`}
-                  >
-                    {item.emoji}
-                  </button>
-                ))}
+              {/* Avatar Grid */}
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1">
+                {AVATAR_CHOICES.map((item) => {
+                  const active = avatar === item.emoji;
+                  return (
+                    <button
+                      key={item.emoji}
+                      type="button"
+                      onClick={() => pickAvatar(item.emoji)}
+                      className={`mw-press h-8 rounded-lg flex items-center justify-center text-base cursor-pointer border transition-colors ${
+                        active
+                          ? "bg-[#262421] border-[#ef6f5e]/70"
+                          : "border-transparent hover:bg-[#262421]/70 opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      {item.emoji}
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="h-px bg-gradient-to-r from-transparent via-[#f7f3ed]/10 to-transparent" />
+              <div className="h-px bg-[#efe9de]/[0.08]" />
 
               {mode === "create" ? (
-                <form key="create" onSubmit={handleCreate} className="space-y-3.5 animate-tab">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <form key="create" onSubmit={handleCreate} className="space-y-4 animate-tab">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-[#a79f97] mb-1.5">
+                      <label className="block text-xs text-[#aaa398] mb-1.5">
                         {t.roomName}{" "}
-                        <span className="text-[#6d655f] font-medium">{t.optional}</span>
+                        <span className="text-[#8a847a]">· {t.optional}</span>
                       </label>
                       <input
                         type="text"
@@ -354,34 +311,37 @@ export function LandingPage({
                         onChange={(e) => setRoomTitle(e.target.value)}
                         placeholder={t.roomNamePlaceholder}
                         maxLength={64}
-                        className="cozy-input w-full h-10 px-3.5 rounded-xl text-sm text-[#f7f3ed] placeholder:text-[#665f5a]"
+                        className="mw-input w-full h-10 px-3 rounded-lg text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#a79f97] mb-1.5">
+                      <label className="block text-xs text-[#aaa398] mb-1.5">
                         {t.roomPassword}{" "}
-                        <span className="text-[#6d655f] font-medium">{t.optional}</span>
+                        <span className="text-[#8a847a]">· {t.optional}</span>
                       </label>
                       <div className="relative">
-                        <Lock className="w-3.5 h-3.5 text-[#7a716b] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Lock
+                          className="w-3.5 h-3.5 text-[#8a847a] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          strokeWidth={1.5}
+                        />
                         <input
                           type="password"
                           value={roomPassword}
                           onChange={(e) => setRoomPassword(e.target.value)}
                           placeholder={t.noPassword}
                           maxLength={32}
-                          className="cozy-input w-full h-10 pl-8 pr-3 rounded-xl text-sm text-[#f7f3ed] placeholder:text-[#665f5a]"
+                          className="mw-input w-full h-10 pl-8 pr-3 rounded-lg text-sm"
                         />
                       </div>
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-2.5 text-xs font-medium text-[#a79f97] hover:text-[#f7f3ed] cursor-pointer select-none">
+                  <label className="flex items-center gap-2.5 text-[13px] text-[#aaa398] hover:text-[#efe9de] cursor-pointer select-none transition-colors">
                     <input
                       type="checkbox"
                       checked={hostOnly}
                       onChange={(e) => setHostOnly(e.target.checked)}
-                      className="w-4 h-4 rounded accent-[#ff8577] cursor-pointer"
+                      className="w-4 h-4 rounded accent-[#ef6f5e] cursor-pointer"
                     />
                     <span>{t.hostOnlyLabel}</span>
                   </label>
@@ -389,20 +349,20 @@ export function LandingPage({
                   <button
                     type="submit"
                     disabled={creating}
-                    className="btn-press cta-peach w-full h-11 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="mw-btn-primary mw-press w-full h-11 rounded-lg text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     <span>{creating ? t.creatingBtn : t.createBtn}</span>
                     {creating ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
                     ) : (
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                     )}
                   </button>
                 </form>
               ) : (
-                <form key="join" onSubmit={handleJoin} className="space-y-3.5 animate-tab">
+                <form key="join" onSubmit={handleJoin} className="space-y-4 animate-tab">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#a79f97] mb-1.5">
+                    <label className="block text-xs text-[#aaa398] mb-1.5">
                       {t.roomCodeLabel}
                     </label>
                     <input
@@ -416,21 +376,20 @@ export function LandingPage({
                       placeholder={t.roomCodePlaceholder}
                       maxLength={24}
                       autoFocus
-                      className={`cozy-input w-full h-11 px-3.5 rounded-xl font-mono text-sm font-bold uppercase tracking-[0.22em] text-[#f7f3ed] placeholder:text-[#665f5a] ${
-                        joinError ? "!border-[#ff8577]/80 animate-shake" : ""
+                      className={`mw-input w-full h-11 px-3.5 rounded-lg font-mono text-sm tracking-[0.16em] tabular-nums ${
+                        joinError ? "!border-[#e5484d] animate-shake" : ""
                       }`}
                     />
                     {joinError && (
-                      <p className="mt-1.5 text-xs font-bold text-[#ff9f94] animate-msg-in">
-                        {joinError}
-                      </p>
+                      <p className="mt-1.5 text-xs text-[#e5484d] animate-msg-in">{joinError}</p>
                     )}
                   </div>
 
                   {joinNeedsPassword && (
                     <div className="animate-msg-in">
-                      <label className="block text-[11px] font-bold text-[#f7c588] mb-1.5">
-                        🔒 {t.passwordPromptInline}
+                      <label className="flex items-center gap-1.5 text-xs text-[#aaa398] mb-1.5">
+                        <Lock className="w-3.5 h-3.5 text-[#ef6f5e]" strokeWidth={1.5} />
+                        <span>{t.passwordPromptInline}</span>
                       </label>
                       <input
                         type="password"
@@ -439,7 +398,7 @@ export function LandingPage({
                         placeholder={t.passwordPlaceholder}
                         maxLength={32}
                         autoFocus
-                        className="cozy-input w-full h-10 px-3.5 rounded-xl text-sm text-[#f7f3ed] placeholder:text-[#665f5a]"
+                        className="mw-input w-full h-10 px-3 rounded-lg text-sm"
                       />
                     </div>
                   )}
@@ -447,7 +406,7 @@ export function LandingPage({
                   <button
                     type="submit"
                     disabled={!joinCode.trim() || joining}
-                    className="btn-press cta-amber w-full h-11 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
+                    className="mw-btn-primary mw-press w-full h-11 rounded-lg text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
                   >
                     <span>
                       {joining
@@ -457,9 +416,9 @@ export function LandingPage({
                         : t.joinBtn}
                     </span>
                     {joining ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
                     ) : (
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                     )}
                   </button>
                 </form>

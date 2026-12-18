@@ -19,20 +19,20 @@ export const STREAM_QUALITY_PRESETS: StreamQualityPreset[] = [
 ];
 
 export const AVATAR_CHOICES: { emoji: string; bg: string }[] = [
-  { emoji: "🦊", bg: "bg-orange-500/20 border-orange-400/35" },
-  { emoji: "🐱", bg: "bg-amber-500/20 border-amber-400/35" },
-  { emoji: "🐻", bg: "bg-yellow-600/20 border-yellow-500/35" },
-  { emoji: "🐼", bg: "bg-zinc-400/20 border-zinc-300/35" },
-  { emoji: "🐸", bg: "bg-emerald-500/20 border-emerald-400/35" },
-  { emoji: "🐙", bg: "bg-pink-500/20 border-pink-400/35" },
-  { emoji: "🐧", bg: "bg-sky-500/20 border-sky-400/35" },
-  { emoji: "🦄", bg: "bg-violet-500/20 border-violet-400/35" },
-  { emoji: "🐝", bg: "bg-yellow-500/20 border-yellow-400/35" },
-  { emoji: "🦖", bg: "bg-teal-500/20 border-teal-400/35" },
+  { emoji: "🦊", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🐱", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🐻", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🐼", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🐸", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🐙", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🐧", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🦄", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🐝", bg: "bg-[#262421] border-[#efe9de]/14" },
+  { emoji: "🦖", bg: "bg-[#262421] border-[#efe9de]/14" },
 ];
 
 export function avatarBgClass(emoji: string): string {
-  return AVATAR_CHOICES.find((a) => a.emoji === emoji)?.bg ?? "bg-white/10 border-white/15";
+  return AVATAR_CHOICES.find((a) => a.emoji === emoji)?.bg ?? "bg-[#262421] border-[#efe9de]/12";
 }
 
 export function randomAvatar(exclude?: string): string {

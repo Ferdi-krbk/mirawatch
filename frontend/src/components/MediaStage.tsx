@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Film, Monitor, Upload } from "lucide-react";
+import { Film, Monitor, Upload, Volume2, VolumeX } from "lucide-react";
 import { STRINGS, type Lang } from "../i18n";
 import {
   STREAM_QUALITY_PRESETS,
@@ -273,17 +273,17 @@ export function MediaStage({
     media.kind === "webrtc_stream";
 
   return (
-    <div className="relative flex-1 min-h-0 w-full rounded-2xl overflow-hidden bg-black border border-white/[0.08] shadow-2xl shadow-black/50">
+    <div className="relative flex-1 min-h-0 w-full rounded-xl overflow-hidden bg-[#0c0b0a] border border-[#efe9de]/[0.08]">
       {/* Floating Reactions */}
       <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
         {reactions.map((r) => (
           <div
             key={r.id}
             style={{ left: `${r.leftPct}%` }}
-            className="animate-float-up absolute bottom-6 flex flex-col items-center"
+            className="animate-float-up absolute bottom-6 flex flex-col items-center gap-1"
           >
-            <span className="text-3xl drop-shadow">{r.emoji}</span>
-            <span className="text-[10px] text-zinc-200 bg-black/75 px-2 py-0.5 rounded-full">
+            <span className="text-2xl">{r.emoji}</span>
+            <span className="text-[11px] text-[#efe9de] bg-[#12110f]/85 border border-[#efe9de]/10 px-2 py-0.5 rounded-md">
               {r.name}
             </span>
           </div>
@@ -343,13 +343,18 @@ export function MediaStage({
                   el.play().catch(() => {});
                 }
               }}
-              className={`btn-press absolute bottom-3 left-3 z-20 h-8 px-3.5 rounded-full backdrop-blur border text-xs font-bold transition-opacity cursor-pointer ${
+              className={`mw-press absolute bottom-3 left-3 z-20 h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-opacity cursor-pointer ${
                 rtcMuted
-                  ? "bg-[#ff8577] hover:bg-[#ff988c] border-[#ff8577] text-[#16131a] opacity-100 shadow-lg shadow-[#ff8577]/30"
-                  : "bg-black/65 hover:bg-black/85 border-white/15 text-[#f7f3ed] opacity-90 sm:opacity-75 sm:group-hover:opacity-100"
+                  ? "bg-[#ef6f5e] hover:bg-[#f38273] border-[#ef6f5e] text-[#12110f] opacity-100"
+                  : "bg-[#12110f]/85 hover:bg-[#1c1a18] border-[#efe9de]/14 text-[#efe9de] opacity-90 sm:opacity-75 sm:group-hover:opacity-100"
               }`}
             >
-              {rtcMuted ? t.unmuteBtn : t.muteBtn}
+              {rtcMuted ? (
+                <VolumeX className="w-3.5 h-3.5" strokeWidth={1.5} />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              )}
+              <span>{rtcMuted ? t.unmuteBtn : t.muteBtn}</span>
             </button>
           )}
         </div>
@@ -357,16 +362,16 @@ export function MediaStage({
 
       {/* Peer Local File Prompt */}
       {media.kind === "local_file" && !localObjectUrl && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#121016] animate-page-in">
-          <div className="w-12 h-12 rounded-2xl cozy-card flex items-center justify-center mb-3">
-            <Film className="w-6 h-6 text-[#f7c588]" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#12110f] animate-page-in">
+          <div className="w-11 h-11 rounded-xl mw-surface flex items-center justify-center mb-4">
+            <Film className="w-5 h-5 text-[#aaa398]" strokeWidth={1.5} />
           </div>
-          <div className="text-sm font-extrabold text-[#f7f3ed]">{media.title}</div>
-          <p className="text-xs text-[#a79f97] mt-1 max-w-sm leading-relaxed">
+          <div className="text-[15px] font-medium text-[#efe9de]">{media.title}</div>
+          <p className="text-[13px] text-[#aaa398] mt-1.5 max-w-sm leading-relaxed">
             {t.localFilePromptDesc}
           </p>
-          <label className="btn-press cta-peach mt-4 inline-flex items-center gap-2 h-9 px-4 rounded-xl text-xs font-extrabold cursor-pointer">
-            <Upload className="w-3.5 h-3.5" />
+          <label className="mw-btn-primary mw-press mt-5 inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[13px] font-medium cursor-pointer">
+            <Upload className="w-4 h-4" strokeWidth={1.5} />
             <span>{t.pickFileBtn}</span>
             <input
               type="file"
@@ -378,30 +383,28 @@ export function MediaStage({
         </div>
       )}
 
-      {/* Warm Cozy Empty Stage */}
+      {/* Quiet Empty Screening Stage */}
       {!hasContent && media.kind !== "local_file" && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#100e14] cinema-dots animate-page-in">
-          <div className="pointer-events-none absolute w-72 h-72 rounded-full bg-gradient-to-tr from-[#ff8577]/14 via-[#f7c588]/10 to-transparent blur-3xl" />
-
-          <div className="relative z-10 max-w-md w-full flex flex-col items-center animate-rise-1">
-            <div className="w-14 h-14 rounded-2xl cozy-card flex items-center justify-center mb-3.5 shadow-xl animate-bob">
-              <Monitor className="w-6 h-6 text-[#ff8577]" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#12110f] animate-page-in">
+          <div className="max-w-md w-full flex flex-col items-center animate-rise-1">
+            <div className="w-12 h-12 rounded-xl mw-surface flex items-center justify-center mb-4">
+              <Monitor className="w-5 h-5 text-[#aaa398]" strokeWidth={1.5} />
             </div>
-            <div className="text-lg font-extrabold text-[#f7f3ed] tracking-tight">
+            <div className="text-lg font-medium text-[#efe9de] tracking-[-0.01em]">
               {t.stageReadyTitle}
             </div>
-            <p className="text-xs text-[#a79f97] mt-1 max-w-xs leading-relaxed">
+            <p className="text-[13px] text-[#8a847a] mt-1.5 max-w-[38ch] leading-relaxed">
               {t.stageReadyDesc}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
               <select
                 value={qualityId}
                 onChange={(e) => onQualityChange(e.target.value as StreamQualityId)}
-                className="cozy-input h-10 px-3 rounded-xl text-xs font-bold text-[#f7f3ed] cursor-pointer"
+                className="mw-input h-9 px-3 rounded-lg text-xs font-medium cursor-pointer"
               >
                 {STREAM_QUALITY_PRESETS.map((q) => (
-                  <option key={q.id} value={q.id} className="bg-[#1b1821]">
+                  <option key={q.id} value={q.id} className="bg-[#1c1a18]">
                     {t.qualityLabels[q.id]}
                   </option>
                 ))}
@@ -409,13 +412,13 @@ export function MediaStage({
               <button
                 onClick={() => onStartScreenShare(qualityId)}
                 disabled={!canControl}
-                className="btn-press cta-peach inline-flex items-center gap-1.5 h-10 px-4 rounded-xl disabled:opacity-40 text-xs font-extrabold cursor-pointer"
+                className="mw-btn-primary mw-press inline-flex items-center gap-2 h-9 px-4 rounded-lg disabled:opacity-40 text-[13px] font-medium cursor-pointer"
               >
-                <Monitor className="w-3.5 h-3.5" />
+                <Monitor className="w-4 h-4" strokeWidth={1.5} />
                 <span>{t.shareScreenBtn}</span>
               </button>
-              <label className="btn-press cozy-pill hover:bg-[#f7f3ed]/[0.09] inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-xs font-bold text-[#f7f3ed] cursor-pointer">
-                <Film className="w-3.5 h-3.5 text-[#f7c588]" />
+              <label className="mw-btn-secondary mw-press inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[13px] font-medium cursor-pointer">
+                <Film className="w-4 h-4 text-[#aaa398]" strokeWidth={1.5} />
                 <span>{t.localVideoBtn}</span>
                 <input
                   type="file"
@@ -432,7 +435,7 @@ export function MediaStage({
       {/* Local file P2P broadcast button */}
       {media.kind === "local_file" && localObjectUrl && localFileName && canControl && (
         <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
-          <span className="bg-[#16131a]/90 border border-[#f7f3ed]/10 px-2.5 py-1 rounded-lg text-[11px] font-mono text-[#d8d0c7]">
+          <span className="bg-[#12110f]/90 border border-[#efe9de]/10 px-2.5 h-7 inline-flex items-center rounded-md text-xs font-mono text-[#aaa398]">
             {localFileName}
           </span>
           <button
@@ -441,7 +444,7 @@ export function MediaStage({
                 onLocalFilePick(new File([], localFileName), true, videoRef.current);
               }
             }}
-            className="btn-press cta-peach px-3 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer"
+            className="mw-btn-accent mw-press h-7 px-3 rounded-md text-xs font-medium cursor-pointer"
           >
             {t.broadcastP2PBtn}
           </button>
